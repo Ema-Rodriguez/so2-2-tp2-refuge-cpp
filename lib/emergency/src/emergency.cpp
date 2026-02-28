@@ -152,10 +152,7 @@ int sensorLog::updateTemp(std::string direction)
         return ++quant;
     }
     /* If it's not found, returns 1 so it will be created by caller function */
-    else
-    {
-        return 1;
-    }
+    return 1;
 }
 
 statusLog::statusLog(RocksDbWrapper& rdwrapper)
@@ -213,12 +210,12 @@ void refugeLog(const std::string& log, int error, RocksDbWrapper& rocksdb)
     if (error == 1)
     {
         file.open(ERROR_LOG, std::ios::app);
-        fd = open(ERROR_LOG, O_RDWR);
+        fd = open(ERROR_LOG, O_RDWR | O_CREAT, 0664);
     }
     else if (error == 0)
     {
         file.open(REFUGE_LOG, std::ios::app);
-        fd = open(REFUGE_LOG, O_RDWR);
+        fd = open(REFUGE_LOG, O_RDWR | O_CREAT, 0664);
     }
     else
     {

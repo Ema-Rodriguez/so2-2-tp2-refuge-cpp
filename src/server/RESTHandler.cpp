@@ -22,15 +22,15 @@ RESTHandler::RESTHandler(std::string address, std::string port, RocksDbWrapper& 
     refugeLog("Starting HTTP server", 0, m_rdwrapper);
     m_server = std::make_unique<httplib::Server>();
 
+    serverGET("/supplies");
+    serverGET("/alerts");
+    serverGET("/test");
+
     std::thread serverThread([this] { m_server->listen(m_address.c_str(), std::stoi(m_port)); });
     serverThread.detach();
 
     std::string logMessage = "HTTP server up and listening on " + m_address + ":" + m_port;
     refugeLog(logMessage, 0, m_rdwrapper);
-
-    serverGET("/supplies");
-    serverGET("/alerts");
-    serverGET("/test");
 }
 
 RESTHandler::~RESTHandler()

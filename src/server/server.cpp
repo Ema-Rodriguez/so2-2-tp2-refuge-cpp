@@ -104,6 +104,7 @@ void Server::handleClient(IConnection* connection, int clientSocket)
         logMessage = "ERROR " + std::string(e.what()) + " from " + clientIp + ":" + clientPort;
         refugeLog(logMessage, 1, rdwrapper);
     }
+    ::close(clientSocket);
 }
 
 void Server::updateSupplies(IConnection* connection, int clientSocket)

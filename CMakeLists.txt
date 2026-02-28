@@ -4,7 +4,7 @@ project(
   "HPCPP"
   VERSION 1.0.0
   DESCRIPTION "High Performance C++"
-  LANGUAGES CXX
+  LANGUAGES C CXX
 )
 
 include(CTest)
@@ -51,9 +51,19 @@ FetchContent_Declare(
   GIT_TAG release-1.12.0
 )
 
+FetchContent_Declare(
+  libbcrypt
+  GIT_REPOSITORY https://github.com/rg3/libbcrypt.git
+  GIT_TAG 8aa32ad94ebe06b76853b0767c910c9fbf7ccef4
+)
+
 FetchContent_MakeAvailable(googletest)
 FetchContent_MakeAvailable(nlohmann_json)
 FetchContent_MakeAvailable(cpp_httplib)
+FetchContent_MakeAvailable(libbcrypt)
+set(BCRYPT_SOURCES ${libbcrypt_SOURCE_DIR}/bcrypt.c ${libbcrypt_SOURCE_DIR}/crypt_blowfish/crypt_blowfish.c ${libbcrypt_SOURCE_DIR}/crypt_blowfish/crypt_gensalt.c ${libbcrypt_SOURCE_DIR}/crypt_blowfish/wrapper.c)
+add_library(bcrypt STATIC ${BCRYPT_SOURCES})
+target_include_directories(bcrypt PUBLIC ${libbcrypt_SOURCE_DIR} ${libbcrypt_SOURCE_DIR}/crypt_blowfish)
 
 find_library(ROCKSDB_LIBRARY rocksdb)
 if(ROCKSDB_LIBRARY)
@@ -103,6 +113,10 @@ else()
 	message(FATAL_ERROR "cpp_httplib not found")
 endif()
 
+# SQLite3 and Ulfius for Client
+find_package(SQLite3 REQUIRED)
+
+
 include_directories(include)
 include_directories(${CMAKE_SOURCE_DIR}/lib/emergency/include)
 include_directories(${CMAKE_SOURCE_DIR}/lib/critical/include)
@@ -117,20 +131,17 @@ add_subdirectory(lib/cppSocket)
 add_subdirectory(lib/cannyEdgeFilter)
 
 # -------------------------------------------------------------------
-
-file(GLOB_RECURSE SOURCES "src/*.cpp")
-
-add_executable(${PROJECT_NAME} ${SOURCES})
-
+# Server
+file(GLOB_RECURSE SERVER_SOURCES "src/server/*.cpp")
+add_executable(Server ${SERVER_SOURCES})
 
 if (CMAKE_BUILD_TYPE STREQUAL "Debug")
-	target_compile_options(${PROJECT_NAME} PRIVATE -g -O0 -Wall -Wextra -pedantic)
+	target_compile_options(Server PRIVATE -g -O0 -Wall -Wextra -pedantic)
 else()
-    target_compile_options(${PROJECT_NAME} PRIVATE -O3)
+    target_compile_options(Server PRIVATE -O3)
 endif()
 
-
-target_link_libraries(${PROJECT_NAME}
+target_link_libraries(Server
     SocketWrapper
     nlohmann_json::nlohmann_json
     rocksDBWrapper
@@ -141,7 +152,24 @@ target_link_libraries(${PROJECT_NAME}
     OpenMP::OpenMP_CXX
 )
 
+# Client
+file(GLOB_RECURSE CLIENT_SOURCES "src/client/*.cpp")
+add_executable(Client ${CLIENT_SOURCES})
+target_include_directories(Client PRIVATE ${libbcrypt_SOURCE_DIR})
 
+if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+	target_compile_options(Client PRIVATE -g -O0 -Wall -Wextra -pedantic)
+else()
+    target_compile_options(Client PRIVATE -O3)
+endif()
+
+target_link_libraries(Client
+    SocketWrapper
+    nlohmann_json::nlohmann_json
+    SQLite::SQLite3
+    bcrypt
+    z
+)
 
 if (TESTS EQUAL 1 OR COVERAGE EQUAL 1)
     add_subdirectory(tests)
