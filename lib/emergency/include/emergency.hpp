@@ -32,9 +32,9 @@
 #include <unistd.h>
 
 // Definir constantes según sea necesario
-#define REFUGE_LOG "/var/log/refuge.log"
-#define ERROR_LOG "/var/log/server_error.log"
-#define SENSOR_DATA_LOG "/var/log/sensor_data.log"
+#define REFUGE_LOG "refuge.log"
+#define ERROR_LOG "server_error.log"
+#define SENSOR_DATA_LOG "sensor_data.log"
 
 #define MAX_TEMP 38
 #define MIN_TEMP 35

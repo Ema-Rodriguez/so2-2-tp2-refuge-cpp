@@ -55,7 +55,8 @@ run-clang-tidy.py
 
 # Test files
 db
-sat-images
+sat-images/output*
+sat-images/*.gz
 dummy_db_path
 Testing
 

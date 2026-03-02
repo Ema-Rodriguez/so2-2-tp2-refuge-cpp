@@ -29,6 +29,7 @@
 #include <nlohmann/json.hpp>
 #include <sys/socket.h>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 #include <zlib.h>
 

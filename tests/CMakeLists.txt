@@ -9,13 +9,13 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../lib/rocksDbWrapper/include)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../lib/cannyEdgeFilter/include)
 
 # Enable coverage flags
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address,leak,undefined -fno-omit-frame-pointer -fprofile-arcs -ftest-coverage -frtti")
-set(CMAKE_CXX_FLAGS_DEBUG "-g --coverage -fsanitize=address,leak,undefined -fno-omit-frame-pointer -fprofile-arcs -ftest-coverage -frtti")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address,leak,undefined -fno-sanitize=vptr -fno-omit-frame-pointer -fprofile-arcs -ftest-coverage -frtti")
+set(CMAKE_CXX_FLAGS_DEBUG "-g --coverage -fsanitize=address,leak,undefined -fno-sanitize=vptr -fno-omit-frame-pointer -fprofile-arcs -ftest-coverage -frtti")
 
-# Collect source files, excluding the main file
-file(GLOB_RECURSE SERVER_FILES ${CMAKE_CURRENT_SOURCE_DIR}/../src/*.cpp)
-list(REMOVE_ITEM SERVER_FILES ${CMAKE_CURRENT_SOURCE_DIR}/../src/main.cpp
-				${CMAKE_CURRENT_SOURCE_DIR}/../src/server.cpp
+# Collect server files, excluding the main and server loop files
+file(GLOB_RECURSE SERVER_FILES ${CMAKE_CURRENT_SOURCE_DIR}/../src/server/*.cpp)
+list(REMOVE_ITEM SERVER_FILES ${CMAKE_CURRENT_SOURCE_DIR}/../src/server/main.cpp
+				${CMAKE_CURRENT_SOURCE_DIR}/../src/server/server.cpp
 				)
 
 # Collect test files
@@ -61,6 +61,7 @@ target_link_libraries(test_server_executable
     CriticalLib
     SocketWrapper
     rocksDBWrapper
+    rocksdb
     cannyEdge
     z
     OpenMP::OpenMP_CXX
