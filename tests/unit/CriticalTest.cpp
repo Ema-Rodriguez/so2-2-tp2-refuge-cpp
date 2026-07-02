@@ -76,6 +76,13 @@ TEST(GetValueOrDefaultTest, InvalidValue)
     EXPECT_EQ(getValueOrDefault(rdwrapper, "testKey"), 0);
 }
 
+TEST(GetValueOrDefaultTest, OutOfRangeValue)
+{
+    RocksDbWrapper rdwrapper(DATABASE_PATH);
+    rdwrapper.put("testKey", "99999999999999999999999999");
+    EXPECT_EQ(getValueOrDefault(rdwrapper, "testKey"), 0);
+}
+
 /* Test the supplies JSON creation */
 TEST(CreateSuppliesJSONTest, EmptySupplies)
 {
