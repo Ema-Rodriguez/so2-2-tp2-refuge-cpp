@@ -18,7 +18,7 @@ TEST(SensorLogTest, TempGenerator)
     RocksDbWrapper rdwrapper(DATABASE_PATH);
     sensorLog sensor(rdwrapper);
 
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 60; ++i)
     {
         double temp = sensor.tempGenerator();
         EXPECT_GE(temp, MIN_TEMP);
@@ -36,6 +36,7 @@ TEST(SensorLogTest, GenerateDirection)
     EXPECT_EQ(sensor.generateDirection(2), "SOUTH");
     EXPECT_EQ(sensor.generateDirection(3), "WEST");
     EXPECT_EQ(sensor.generateDirection(4), "EAST");
+    EXPECT_EQ(sensor.generateDirection(99), "");
 }
 
 /* Tests for updateTemp function */
@@ -99,6 +100,38 @@ TEST(RefugeLogTest, RefugeLog)
     std::string last_event;
     rdwrapper.get("last_event", last_event);
     EXPECT_EQ(last_event, test_log);
+}
+
+TEST(RefugeLogTest, ErrorLogAndInvalidLevel)
+{
+    RocksDbWrapper rdwrapper(DATABASE_PATH);
+    refugeLog("Test error log entry", 1, rdwrapper);
+
+    std::string last_event;
+    rdwrapper.get("last_event", last_event);
+    EXPECT_EQ(last_event, "Test error log entry");
+
+    // Invalid error level returns early without throwing
+    EXPECT_NO_THROW(refugeLog("Ignored entry", 99, rdwrapper));
+}
+
+extern void lockFile(int fd);
+extern void unlockFile(int fd);
+
+TEST(EmergencyHelpersTest, LockUnlockInvalidFdThrows)
+{
+    EXPECT_THROW(lockFile(-1), std::runtime_error);
+    EXPECT_THROW(unlockFile(-1), std::runtime_error);
+}
+
+TEST(EmergenciesJSONTest, MissingKeysFallback)
+{
+    RocksDbWrapper rdwrapper(DATABASE_PATH);
+    rdwrapper.delete_("last_keepalived");
+    rdwrapper.delete_("last_event");
+
+    json result = createEmergenciesJSON(rdwrapper);
+    EXPECT_TRUE(result.contains("emergency"));
 }
 
 // int main(int argc, char **argv)

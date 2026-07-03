@@ -48,6 +48,7 @@ TCPv4Connection::TCPv4Connection(const std::string& address, const std::string& 
     m_port = std::string(port);
 
     struct addrinfo hints;
+    memset(&hints, 0, sizeof(hints));
     hints.ai_flags = 0;
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
@@ -134,7 +135,7 @@ int TCPv4Connection::connect()
 
 bool TCPv4Connection::send(const std::string& message)
 {
-    int numberBytes = ::send(m_socket, message.c_str(), message.size(), 0); // contesta al cliente mediante el mismo fd
+    int numberBytes = ::send(m_socket, message.c_str(), message.size(), MSG_NOSIGNAL); // contesta al cliente mediante el mismo fd
     if (numberBytes < 0)
     {
         throw std::runtime_error("Error: message sending failure");
@@ -144,7 +145,7 @@ bool TCPv4Connection::send(const std::string& message)
 
 bool TCPv4Connection::sendto(const std::string& message, int fdDestiny)
 {
-    int numberBytes = ::send(fdDestiny, message.c_str(), message.size(), 0); // contesta al cliente mediante el mismo fd
+    int numberBytes = ::send(fdDestiny, message.c_str(), message.size(), MSG_NOSIGNAL); // contesta al cliente mediante el mismo fd
     if (numberBytes < 0)
     {
         throw std::runtime_error("Error: message sending failure");
@@ -225,6 +226,7 @@ TCPv6Connection::TCPv6Connection(const std::string& address, const std::string& 
     }
 
     struct addrinfo hints;
+    memset(&hints, 0, sizeof(hints));
     hints.ai_flags = 0;
     hints.ai_family = AF_INET6; // IPv6
     hints.ai_socktype = SOCK_STREAM;
@@ -305,7 +307,7 @@ int TCPv6Connection::connect()
 
 bool TCPv6Connection::send(const std::string& message)
 {
-    int numberBytes = ::send(m_socket, message.c_str(), message.size(), 0);
+    int numberBytes = ::send(m_socket, message.c_str(), message.size(), MSG_NOSIGNAL);
     if (numberBytes < 0)
     {
         throw std::runtime_error("Error: message sending failure");
@@ -315,7 +317,7 @@ bool TCPv6Connection::send(const std::string& message)
 
 bool TCPv6Connection::sendto(const std::string& message, int fdDestiny)
 {
-    int numberBytes = ::send(fdDestiny, message.c_str(), message.size(), 0); // contesta al cliente mediante el mismo fd
+    int numberBytes = ::send(fdDestiny, message.c_str(), message.size(), MSG_NOSIGNAL); // contesta al cliente mediante el mismo fd
     if (numberBytes < 0)
     {
         throw std::runtime_error("Error: message sending failure");
@@ -397,19 +399,22 @@ UDPConnection::UDPConnection(const std::string& address, const std::string& port
         autoSelectPort = true;
         if (IPv6)
         {
-            memset((char*)&address, 0, sizeof(address));
+            memset(&address6, 0, sizeof(address6));
             address6.sin6_family = AF_INET6;
             address6.sin6_port = htons(0);
             address6.sin6_addr = in6addr_any;
         }
         else
         {
-            memset((char*)&address, 0, sizeof(address));
+            memset(&address4, 0, sizeof(address4));
             address4.sin_family = AF_INET;
             address4.sin_port = htons(0);
             address4.sin_addr.s_addr = INADDR_ANY;
         }
+        m_port = port;
+        return;
     }
+    autoSelectPort = false;
     m_port = port;
 
     struct addrinfo hints;
@@ -440,10 +445,18 @@ UDPConnection::UDPConnection(const std::string& address, const std::string& port
         throw std::runtime_error("Error getting address");
     }
 
-    m_addrinfo = std::unique_ptr<addrinfo>(rawAddrinfo); // Wrap raw pointer in the smart pointer
+    m_addrinfo = rawAddrinfo;
 }
 
-UDPConnection::~UDPConnection() {}
+UDPConnection::~UDPConnection()
+{
+    ::close(m_socket);
+    if (m_addrinfo != nullptr)
+    {
+        freeaddrinfo(m_addrinfo);
+        m_addrinfo = nullptr;
+    }
+}
 
 int UDPConnection::getSocket() const
 {
@@ -519,7 +532,7 @@ std::string UDPConnection::receive()
 {
     std::vector<char> recvMessage;
 
-    recvMessage.reserve(MAX_MESSAGE_LENGTH);
+    recvMessage.resize(MAX_MESSAGE_LENGTH);
 
     int bytesReceived = ::recv(m_socket, recvMessage.data(), recvMessage.size(), 0);
 

@@ -26,8 +26,7 @@ RESTHandler::RESTHandler(std::string address, std::string port, RocksDbWrapper& 
     serverGET("/alerts");
     serverGET("/test");
 
-    std::thread serverThread([this] { m_server->listen(m_address.c_str(), std::stoi(m_port)); });
-    serverThread.detach();
+    m_serverThread = std::thread([this] { m_server->listen(m_address.c_str(), std::stoi(m_port)); });
 
     std::string logMessage = "HTTP server up and listening on " + m_address + ":" + m_port;
     refugeLog(logMessage, 0, m_rdwrapper);
@@ -35,6 +34,14 @@ RESTHandler::RESTHandler(std::string address, std::string port, RocksDbWrapper& 
 
 RESTHandler::~RESTHandler()
 {
+    if (m_server)
+    {
+        m_server->stop();
+    }
+    if (m_serverThread.joinable())
+    {
+        m_serverThread.join();
+    }
 }
 
 void RESTHandler::serverGET(const std::string& endpoint)

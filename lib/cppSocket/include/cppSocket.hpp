@@ -236,7 +236,7 @@ public:
     void setSocket(int socket) override;
 
 private:
-    bool autoSelectPort;
+    bool autoSelectPort = false;
     struct sockaddr_in addrinfo4;
     struct addrinfo* m_addrinfo = nullptr;
     bool binded = false;
@@ -428,10 +428,11 @@ public:
     void setSocket(int socket) override;
 
 private:
-    bool isIPv6, autoSelectPort;          ///< Flag to set the connection as blocking or non-blocking.*/
-    struct sockaddr_in6 address6;         ///< IP address of the connection. */
-    struct sockaddr_in address4;          ///< IP address of the connection. */
-    std::unique_ptr<addrinfo> m_addrinfo; ///< Smart pointer for addrinfo */
+    bool isIPv6 = false;                  ///< Flag to set the connection as IPv6 or IPv4. */
+    bool autoSelectPort = false;          ///< Flag to automatically select an available port. */
+    struct sockaddr_in6 address6;         ///< IPv6 address of the connection. */
+    struct sockaddr_in address4;          ///< IPv4 address of the connection. */
+    struct addrinfo* m_addrinfo = nullptr; ///< Pointer for addrinfo */
 };
 
 /**

@@ -22,6 +22,7 @@
 #include "rocksDbWrapper.hpp"
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <thread>
 
 using json = nlohmann::json;
 
@@ -100,6 +101,7 @@ class RESTHandler
 
   private:
     std::unique_ptr<httplib::Server> m_server;
+    std::thread m_serverThread;
     std::string m_address;
     std::string m_port;
     RocksDbWrapper& m_rdwrapper;
